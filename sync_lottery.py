@@ -45,15 +45,29 @@ def merge(old, incoming):
     return out.getvalue().encode('cp1255'),len(additions)
 
 def download():
-    from playwright.sync_api import sync_playwright
-    with sync_playwright() as p:
-        browser=p.chromium.launch(headless=True)
-        page=browser.new_page(accept_downloads=True)
-        page.goto('https://www.pais.co.il/lotto/archive.aspx',wait_until='domcontentloaded',timeout=90000)
-        link=page.get_by_text('הורדת תוצאות הגרלות לוטו בפורמט CSV',exact=True).filter(visible=True).first
-        with page.expect_download(timeout=90000) as d:
-            link.click(timeout=30000)
-        return Path(d.value.path()).read_bytes()
+    import urllib.request
+
+    url = "https://www.pais.co.il/Lotto/lotto_resultsDownload.aspx"
+
+    print("Downloading lottery CSV from Mifal HaPais...", flush=True)
+
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "LotteryAnalyzer/1.1.4"}
+    )
+
+    with urllib.request.urlopen(request, timeout=60) as response:
+        raw = response.read()
+
+    print(f"Downloaded {len(raw):,} bytes", flush=True)
+
+    if len(raw) < 1000:
+        raise RuntimeError("Downloaded file is unexpectedly small")
+
+    if raw.lstrip().lower().startswith((b"<html", b"<!doctype")):
+        raise RuntimeError("Received HTML instead of CSV")
+
+    return raw
 
 if __name__=='__main__':
     import sys
