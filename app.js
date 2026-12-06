@@ -48,7 +48,12 @@ el("clearBtn").addEventListener("click", () => {
 });
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js"));
+  window.addEventListener("load", async () => {
+    let hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if(hadController) location.reload(); hadController=true; });
+    const registration = await navigator.serviceWorker.register("service-worker.js", {updateViaCache:"none"});
+    registration.update().catch(()=>{});
+  });
 }
 
 function decodeCsvBuffer(buffer) {
@@ -418,3 +423,23 @@ function two(n) {
 function formatDate(date) {
   return new Intl.DateTimeFormat("en-GB").format(date);
 }
+
+let manualMode = false;
+el("csvFile").addEventListener("change", () => { manualMode = true; });
+async function syncOnline() {
+  if (manualMode) return;
+  try {
+    const response = await fetch("lottery_history.csv", {cache:"no-store"});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const decoded = decodeCsvBuffer(await response.arrayBuffer());
+    if (manualMode) return;
+    const data = normalizeRows(decoded.rows).filter(r => r.date >= MIN_DATE);
+    if (!data.length) throw new Error("No valid draws");
+    currentRows = decoded.rows;
+    render(analyze(data));
+    el("status").textContent = `Online history loaded. Latest draw: ${formatDate(data[data.length-1].date)}. Checked ${new Date().toLocaleString()}.`;
+  } catch(e) { el("status").textContent = `Online update failed: ${e.message}. You can load a CSV manually.`; }
+}
+el("syncBtn").addEventListener("click", () => { manualMode=false; syncOnline(); });
+syncOnline();
+setInterval(syncOnline, 300000);
