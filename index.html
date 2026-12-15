@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Lottery Analyzer</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?dev=1204" />
 </head>
 <body>
   <main class="app">
@@ -15,7 +15,7 @@
         <h1>Lottery Analyzer</h1>
         <p>Smart lottery proposals based on current-format historical data</p>
       </div>
-      <span class="badge">PWA v1.1.4</span>
+      <span class="badge">DEV v1.2.0</span>
     </header>
 
     <section class="card controls">
@@ -43,6 +43,14 @@
       </div>
     </section>
 
+    <section class="card" id="fullForm">
+      <h2>Full Form – 10 Blocks</h2>
+      <p>Two blocks per algorithm plus two random blocks.</p>
+      <button id="generateFormBtn" disabled>Generate Full Form</button>
+      <p id="formSummary" aria-live="polite">Load and analyze lottery history first.</p>
+      <div id="formBlocks"></div>
+      <p>Historical rankings do not predict independent lottery draws. This preview is not saved yet.</p>
+    </section>
     <section class="proposals">
       <article class="card proposal">
         <h2>Most Popular Proposal</h2>
@@ -133,6 +141,6 @@
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?dev=1204"></script>
 </body>
 </html>
