@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>Performance Dashboard | Lottery Analyzer</title>
+  <link rel="manifest" href="manifest.json?v=120">
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="performance.css?v=120">
+  <script src="performance.js?v=120" defer></script>
+</head>
+<body>
+  <main class="dashboard">
+    <header class="topbar">
+      <div>
+        <a class="back-link" href="index.html">← Lottery Analyzer</a>
+        <h1>Performance Dashboard</h1>
+        <p>Automatic recommendation history and official draw comparisons</p>
+      </div>
+      <button class="refresh" id="refresh" type="button">↻ Refresh data</button>
+    </header>
+
+    <div class="notice" id="message" role="status" aria-live="polite">Loading archived recommendations…</div>
+    <div id="content" hidden>
+      <section class="overview" aria-label="Performance overview">
+        <article class="stat"><span>Saved forms</span><strong id="savedForms">—</strong><small>Automatic only</small></article>
+        <article class="stat"><span>Awaiting results</span><strong class="amber" id="pendingForms">—</strong><small>Pending evaluation</small></article>
+        <article class="stat"><span>Evaluated forms</span><strong id="evaluatedForms">—</strong><small id="evaluatedBlocks">—</small></article>
+        <article class="stat"><span>Avg. regular matches</span><strong id="average">—</strong><small id="strongRate">Strong match rate: —</small></article>
+      </section>
+
+      <div class="dashboard-grid">
+        <section class="panel form-panel" aria-labelledby="formHeading">
+          <div class="section-head">
+            <div><h2 id="formHeading">Saved full form</h2><p>10 blocks · 5 algorithms</p></div>
+            <div class="select-wrap"><label for="drawSelect">Draw</label><select id="drawSelect"></select></div>
+          </div>
+          <div id="formArea"></div>
+        </section>
+
+        <div class="side-panels">
+          <section class="panel" aria-labelledby="algorithmHeading">
+            <div class="section-head">
+              <div><h2 id="algorithmHeading">Algorithm performance</h2><p>Average regular matches per block</p></div>
+              <div class="select-wrap"><label for="versionSelect">Version</label><select id="versionSelect"></select></div>
+            </div>
+            <div id="algorithmChart"></div>
+            <div class="reference"><span class="reference-swatch"></span><span id="regularReference"></span></div>
+            <p class="footnote" id="strongReference"></p>
+          </section>
+
+          <section class="panel" aria-labelledby="distributionHeading">
+            <h2 id="distributionHeading">Regular-match distribution</h2>
+            <p class="subtitle" id="distributionSubtitle">All evaluated blocks</p>
+            <div id="distribution"></div>
+          </section>
+        </div>
+      </div>
+      <footer>Historical performance is descriptive. Independent lottery draws cannot be predicted reliably from past results. Recommendations are not proof of ticket submission.</footer>
+    </div>
+  </main>
+<script id="performanceServiceWorker">
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", async () => {
+      let hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadController) location.reload();
+        hadController = true;
+      });
+      try {
+        const registration = await navigator.serviceWorker.register("service-worker.js", {updateViaCache:"none"});
+        registration.update().catch(()=>{});
+      } catch(error) { console.warn("Service worker registration failed:", error); }
+    });
+  }
+</script>
+</body>
+</html>

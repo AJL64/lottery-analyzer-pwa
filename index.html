@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#0f172a" />
   <title>Lottery Analyzer</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json?v=120" />
+  <link rel="stylesheet" href="style.css?v=120" />
 </head>
 <body>
   <main class="app">
@@ -15,7 +15,7 @@
         <h1>Lottery Analyzer</h1>
         <p>Smart lottery proposals based on current-format historical data</p>
       </div>
-      <span class="badge">PWA v1.1.4</span>
+      <span class="badge">PWA v1.2.0</span>
     </header>
 
     <section class="card controls">
@@ -25,6 +25,7 @@
       </label>
       <button id="syncBtn">Sync online</button><button id="analyzeBtn">Analyze</button>
       <button id="clearBtn" class="secondary">Clear</button>
+      <a id="performanceDashboardLink" class="file-label" href="performance.html" style="text-decoration:none;display:inline-block">Performance Dashboard</a>
       <p id="status">Load your CSV file. Analysis uses draws from 05/03/2011 onward.</p>
     </section>
 
@@ -43,6 +44,16 @@
       </div>
     </section>
 
+    <section class="card" id="fullForm">
+      <h2>Full Form – 10 Blocks</h2>
+      <p>Two blocks per algorithm plus two random blocks.</p>
+      <button id="generateFormBtn" disabled>Generate Full Form</button>
+      <button id="saveManualFormBtn" type="button" disabled style="margin:6px 0 0 6px">Save Manual Form</button>
+      <p id="manualFormStatus" aria-live="polite">Generate a full form, then download it for the private Google Drive Inbox.</p>
+      <p id="formSummary" aria-live="polite">Load and analyze lottery history first.</p>
+      <div id="formBlocks"></div>
+      <p>Historical rankings do not predict independent lottery draws. This preview is not saved yet.</p>
+    </section>
     <section class="proposals">
       <article class="card proposal">
         <h2>Most Popular Proposal</h2>
@@ -133,6 +144,7 @@
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=120"></script>
+  <script src="manual-form.js?v=120"></script>
 </body>
 </html>

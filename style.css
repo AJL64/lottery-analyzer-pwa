@@ -249,3 +249,13 @@ th {
     height: 56px;
   }
 }
+
+#fullForm p { color: var(--muted); font-size: 14px; }
+#generateFormBtn:disabled { opacity: .5; cursor: default; }
+.form-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+.form-label { min-width: 150px; font-size: 14px; }
+.form-label strong { margin-right: 8px; }
+.form-numbers { display: flex; gap: 5px; align-items: center; }
+.form-numbers .ball { width: clamp(29px, 8vw, 44px); height: clamp(29px, 8vw, 44px); font-size: 14px; border-width: 2px; }
+.form-strong { margin-left: 6px; }
+.form-strong .ball { background: var(--gold); }

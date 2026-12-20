@@ -2,6 +2,8 @@ const MIN_DATE = makeDate(5, 3, 2011);
 let currentRows = [];
 
 const el = id => document.getElementById(id);
+const isBrowser = typeof window !== "undefined" && typeof document !== "undefined";
+if (isBrowser) {
 
 el("csvFile").addEventListener("change", async event => {
   const file = event.target.files[0];
@@ -54,6 +56,8 @@ if ("serviceWorker" in navigator) {
     const registration = await navigator.serviceWorker.register("service-worker.js", {updateViaCache:"none"});
     registration.update().catch(()=>{});
   });
+}
+
 }
 
 function decodeCsvBuffer(buffer) {
@@ -292,6 +296,12 @@ function analyze(data) {
   const balancedExtra = balancedRank(extraStats)[0].number;
 
   return {
+    formRankings: [
+      {algorithm: "Most Popular", regular: hot, extra: extraRank},
+      {algorithm: "Longest Overdue", regular: cold, extra: [...extraStats].sort((a,b) => b.daysOverdue - a.daysOverdue || b.frequency - a.frequency)},
+      {algorithm: "Balanced", regular: balancedRank(regularStats), extra: balancedRank(extraStats)},
+      {algorithm: "Gap Ratio", regular: gapRank, extra: extraGapRank}
+    ],
     count: data.length,
     latest,
     lastDraw: data[data.length - 1],
@@ -352,6 +362,7 @@ function avg(values) {
 }
 
 function render(result) {
+  updateFormSource(result);
   el("drawCount").textContent = result.count;
   el("latestDate").textContent = formatDate(result.latest);
   el("lastExtra").textContent = two(result.lastDraw.extra);
@@ -411,6 +422,7 @@ function fillGapTable(id, rows) {
 }
 
 function resetScreen() {
+  updateFormSource(null);
   ["drawCount", "latestDate", "lastExtra"].forEach(id => el(id).textContent = "-");
   ["popularBalls", "popularExtra", "overdueBalls", "overdueExtra", "balancedBalls", "balancedExtra", "gapBalls", "gapExtra", "lastDrawBalls", "lastDrawExtra", "hotTable", "coldTable", "gapTable", "probabilityTable", "extraTable"].forEach(id => el(id).innerHTML = "");
   el("lastDrawText").textContent = "";
@@ -425,7 +437,7 @@ function formatDate(date) {
 }
 
 let manualMode = false;
-el("csvFile").addEventListener("change", () => { manualMode = true; });
+if (isBrowser) el("csvFile").addEventListener("change", () => { manualMode = true; });
 async function syncOnline() {
   if (manualMode) return;
   try {
@@ -440,6 +452,110 @@ async function syncOnline() {
     el("status").textContent = `Online history loaded. Latest draw: ${formatDate(data[data.length-1].date)}. Checked ${new Date().toLocaleString()}.`;
   } catch(e) { el("status").textContent = `Online update failed: ${e.message}. You can load a CSV manually.`; }
 }
-el("syncBtn").addEventListener("click", () => { manualMode=false; syncOnline(); });
-syncOnline();
-setInterval(syncOnline, 300000);
+if (isBrowser) {
+  el("syncBtn").addEventListener("click", () => { manualMode=false; syncOnline(); });
+  syncOnline();
+  setInterval(syncOnline, 300000);
+}
+
+
+// v1.2.0 development: mixed full-form engine (no persistence yet).
+function generateFullForm(result, rng = Math.random) {
+  const blocks = [], used = new Set();
+  const counts = Array(38).fill(0), strongCounts = Array(8).fill(0);
+  const key = nums => [...nums].sort((a,b) => a-b).join(",");
+  const valid = (n,max) => Number.isInteger(n) && n >= 1 && n <= max;
+  function add(algorithm, nums, extra) {
+    if (nums.length !== 6 || new Set(nums).size !== 6 || !nums.every(n=>valid(n,37)) || !valid(extra,7) || used.has(key(nums))) throw new Error("Invalid or duplicate block");
+    used.add(key(nums));
+    nums.forEach(n=>counts[n]++); strongCounts[extra]++;
+    blocks.push({block:blocks.length+1, algorithm, regular:[...nums].sort((a,b)=>a-b), extra});
+  }
+  function rankedNumbers(stats,max) {
+    const nums = [...new Set(stats.map(x=>x.number).filter(n=>valid(n,max)))];
+    for(let n=1;n<=max;n++) if(!nums.includes(n)) nums.push(n);
+    return nums;
+  }
+  // Choose ranked blocks with a hard overlap limit; prefer unused numbers.
+  function diversified(rank, random=false) {
+    let best=null, bestScore=Infinity;
+    const masks=blocks.map(b=>new Set(b.regular));
+    // Greedy randomized search, with a bounded number of attempts.
+    for(let attempt=0;attempt<600;attempt++) {
+      const chosen=[], overlaps=masks.map(()=>0);
+      let score=0;
+      for(let j=0;j<6;j++) {
+        const options=rank.map((n,i)=>({n,i,cost:(random?0:i*0.65)+counts[n]*18+rng()* (attempt===0?0:18)}))
+          .filter(x=>!chosen.includes(x.n)&&masks.every((m,k)=>!m.has(x.n)||overlaps[k]<3))
+          .sort((a,b)=>a.cost-b.cost);
+        if(!options.length) break;
+        const x=options[0]; chosen.push(x.n); score+=(random?0:x.i*0.65)+counts[x.n]*18;
+        masks.forEach((m,k)=>{if(m.has(x.n)) overlaps[k]++;});
+      }
+      if(chosen.length===6 && score<bestScore) {best=chosen;bestScore=score;}
+      if(best && attempt>=39) break;
+    }
+    if(!best) throw new Error("Unable to construct block with overlap <= 3");
+    return best;
+  }
+  function chooseStrong(rank) {
+    return [...rank].sort((a,b)=>strongCounts[a]-strongCounts[b]||rank.indexOf(a)-rank.indexOf(b))[0];
+  }
+  for(const ranking of result.formRankings) {
+    const rank=rankedNumbers(ranking.regular,37), extra=rankedNumbers(ranking.extra,7);
+    for(let i=0;i<2;i++) add(ranking.algorithm,diversified(rank),chooseStrong(extra));
+  }
+  for(let i=0;i<2;i++) {
+    const pool=Array.from({length:37},(_,j)=>j+1);
+    const extras=Array.from({length:7},(_,j)=>j+1);
+    // Randomize tie-breaking among equally desirable regular numbers.
+    for(let j=pool.length-1;j>0;j--) {const k=Math.floor(rng()*(j+1)); [pool[j],pool[k]]=[pool[k],pool[j]];}
+    for(let j=extras.length-1;j>0;j--) {const k=Math.floor(rng()*(j+1)); [extras[j],extras[k]]=[extras[k],extras[j]];}
+    add("Random",diversified(pool,true),chooseStrong(extras));
+  }
+  let maxOverlap=0;
+  blocks.forEach((a,i)=>blocks.slice(i+1).forEach(b=>{maxOverlap=Math.max(maxOverlap,a.regular.filter(n=>b.regular.includes(n)).length);}));
+  return {basedOnDraw:result.lastDraw.drawId, blocks, coverage:{regular:counts.filter(Boolean).length,strong:strongCounts.filter(Boolean).length,maxOverlap,regularCounts:counts.slice(1),strongCounts:strongCounts.slice(1)}};
+}
+
+// Temporary development test, callable from Chrome DevTools.
+if (isBrowser) window.testFullForm = function() {
+  const data=normalizeRows(currentRows).filter(r=>r.date>=MIN_DATE);
+  if(!data.length) throw new Error("Load lottery history first");
+  const form=generateFullForm(analyze(data));
+  console.table(form.blocks.map(b=>({...b,regular:b.regular.join(", ")})));
+  console.log("Based on draw:",form.basedOnDraw,"Coverage:",form.coverage);
+  return form;
+};
+
+let formSource = null;
+let displayedForm = null;
+function updateFormSource(result) {
+  formSource = result;
+  el("generateFormBtn").disabled = !result;
+  if (!result || (displayedForm && displayedForm.basedOnDraw !== result.lastDraw.drawId)) {
+    displayedForm = null;
+    el("formBlocks").replaceChildren();
+    el("formSummary").textContent = result ? "New draw loaded. Generate a new preview." : "Load and analyze lottery history first.";
+  } else if (!displayedForm) {
+    el("formSummary").textContent = "Ready to generate. Based on draw #" + result.lastDraw.drawId;
+  }
+}
+if (isBrowser) {
+el("csvFile").addEventListener("change", () => updateFormSource(null));
+el("generateFormBtn").addEventListener("click", () => {
+  if (!formSource) return;
+  try {
+    const form = generateFullForm(formSource);
+    displayedForm = form;
+    el("formBlocks").innerHTML = form.blocks.map(b => `<div class="form-row"><div class="form-label"><strong>${two(b.block)}</strong> ${b.algorithm}</div><div class="form-numbers">${b.regular.map(ball).join("")}<span class="form-strong" aria-label="Strong number ${b.extra}">${ball(b.extra)}</span></div></div>`).join("");
+    const c = form.coverage;
+    el("formSummary").textContent = `Based on draw #${form.basedOnDraw} | Regular coverage: ${c.regular}/37 | Strong coverage: ${c.strong}/7 | Max overlap: ${c.maxOverlap}/6`;
+  } catch (err) { el("formSummary").textContent = err.message; }
+});
+
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {decodeCsvBuffer, normalizeRows, analyze, generateFullForm, MIN_DATE};
+}
