@@ -296,6 +296,154 @@
         "strong": 7,
         "maxOverlap": 3
       }
+    },
+    {
+      "formId": "AUTO-3998",
+      "targetDraw": 3998,
+      "basedOnDraw": 3997,
+      "createdUtc": "2026-12-23T06:15:05.828152+00:00",
+      "algorithmVersion": "v1.2.0",
+      "drawDate": "26/12/2026",
+      "deadlineUtc": "2026-12-26T20:45:00+00:00",
+      "deadlineIsrael": "2026-12-26T22:45:00+02:00",
+      "type": "Automatic",
+      "blocks": [
+        {
+          "block": 1,
+          "algorithm": "Most Popular",
+          "regular": [
+            1,
+            11,
+            25,
+            26,
+            29,
+            35
+          ],
+          "extra": 6
+        },
+        {
+          "block": 2,
+          "algorithm": "Most Popular",
+          "regular": [
+            8,
+            12,
+            13,
+            21,
+            27,
+            37
+          ],
+          "extra": 5
+        },
+        {
+          "block": 3,
+          "algorithm": "Longest Overdue",
+          "regular": [
+            4,
+            10,
+            19,
+            22,
+            24,
+            31
+          ],
+          "extra": 4
+        },
+        {
+          "block": 4,
+          "algorithm": "Longest Overdue",
+          "regular": [
+            2,
+            3,
+            5,
+            16,
+            18,
+            33
+          ],
+          "extra": 3
+        },
+        {
+          "block": 5,
+          "algorithm": "Balanced",
+          "regular": [
+            6,
+            7,
+            30,
+            32,
+            34,
+            36
+          ],
+          "extra": 7
+        },
+        {
+          "block": 6,
+          "algorithm": "Balanced",
+          "regular": [
+            1,
+            4,
+            9,
+            10,
+            24,
+            28
+          ],
+          "extra": 2
+        },
+        {
+          "block": 7,
+          "algorithm": "Gap Ratio",
+          "regular": [
+            14,
+            15,
+            19,
+            20,
+            22,
+            31
+          ],
+          "extra": 1
+        },
+        {
+          "block": 8,
+          "algorithm": "Gap Ratio",
+          "regular": [
+            11,
+            17,
+            21,
+            23,
+            27,
+            33
+          ],
+          "extra": 4
+        },
+        {
+          "block": 9,
+          "algorithm": "Random",
+          "regular": [
+            2,
+            5,
+            14,
+            23,
+            28,
+            36
+          ],
+          "extra": 5
+        },
+        {
+          "block": 10,
+          "algorithm": "Random",
+          "regular": [
+            3,
+            7,
+            13,
+            17,
+            26,
+            29
+          ],
+          "extra": 1
+        }
+      ],
+      "coverage": {
+        "regular": 37,
+        "strong": 7,
+        "maxOverlap": 3
+      }
     }
   ]
 }
